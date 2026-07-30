@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — PAMSIMAS Desa Sukamaju</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-badge"><span data-icon="droplet" data-size="20"></span></div>
+      <div class="brand-text">
+        <span class="brand-title">PAMSIMAS</span>
+        <span class="brand-sub">Desa Sukamaju</span>
+      </div>
+    </div>
+
+    <nav class="menu" id="menu">
+      <button class="menu-item active" data-page="dashboard"><span data-icon="home" data-size="18"></span> Dashboard</button>
+      <button class="menu-item" data-page="pelanggan"><span data-icon="users" data-size="18"></span> Pelanggan</button>
+      <button class="menu-item" data-page="inputmeter"><span data-icon="gauge" data-size="18"></span> Input Meter</button>
+      <button class="menu-item" data-page="tagihan"><span data-icon="doc" data-size="18"></span> Tagihan</button>
+      <button class="menu-item" data-page="pembayaran"><span data-icon="cardPay" data-size="18"></span> Pembayaran</button>
+      <button class="menu-item" data-page="laporan"><span data-icon="report" data-size="18"></span> Laporan</button>
+      <button class="menu-item" data-page="pengumuman"><span data-icon="megaphone" data-size="18"></span> Pengumuman</button>
+      <button class="menu-item" data-page="pengaturan"><span data-icon="settings" data-size="18"></span> Pengaturan</button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="menu-item logout" id="logoutBtn"><span data-icon="logout" data-size="18"></span> Logout</button>
+    </div>
+  </aside>
+
+  <div class="overlay" id="overlay"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn" id="menuToggle"><span data-icon="burger"></span></button>
+        <div class="divider-v"></div>
+        <h1 id="pageTitle">Dashboard</h1>
+      </div>
+      <div class="topbar-right">
+        <div class="period-select">
+          <span>Periode</span>
+          <select id="periodeSelect"><option>Juni 2025</option><option>Mei 2025</option><option>April 2025</option></select>
+        </div>
+        <button class="icon-btn bell" id="bellBtn"><span data-icon="bell"></span><span class="badge">3</span></button>
+        <div class="profile" id="profileBtn">
+          <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=AdminPamsimas&backgroundColor=b6e3f4" alt="Admin">
+          <div class="profile-text"><span class="profile-name">Admin Pamsimas</span><span class="profile-role">Petugas</span></div>
+          <span class="chev" data-icon="chevdown" data-size="14"></span>
+        </div>
+      </div>
+    </header>
+
+    <main class="content" id="content"></main>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" id="modalBox">
+    <div class="modal-header">
+      <h3 id="modalTitle">Judul</h3>
+      <button class="icon-btn" id="modalClose"><span data-icon="close"></span></button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="icons.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

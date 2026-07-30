@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login Admin — PAMSIMAS Desa Sukamaju</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="login-wrap">
+  <div class="login-card">
+    <a href="index.html" class="login-back"><span data-icon="chevleft" data-size="16"></span> Kembali ke Beranda</a>
+    <div class="login-logo">
+      <div class="pub-logo-badge"><span data-icon="droplet" data-size="24"></span></div>
+      <b>PAMSIMAS Desa Sukamaju</b>
+      <span>Panel Administrasi</span>
+    </div>
+    <h2>Login Admin</h2>
+    <p class="sub">Masuk untuk mengelola data pelanggan &amp; tagihan</p>
+
+    <div class="login-field">
+      <label>Username / Email</label>
+      <input id="loginUser" placeholder="admin@pamsimas-sukamaju.id" value="admin@pamsimas-sukamaju.id">
+    </div>
+    <div class="login-field">
+      <label>Password</label>
+      <input id="loginPass" type="password" placeholder="••••••••" value="pamsimas123">
+    </div>
+    <button class="login-btn" id="btnLogin">Masuk ke Dashboard</button>
+    <p class="login-hint">Demo frontend — isian apa pun akan langsung masuk ke dashboard.</p>
+  </div>
+</div>
+
+<script src="icons.js"></script>
+<script>
+  mountIcons(document);
+  document.getElementById('btnLogin').addEventListener('click', ()=>{
+    window.location.href = 'admin.html';
+  });
+  document.getElementById('loginPass').addEventListener('keydown', e=>{
+    if(e.key==='Enter') window.location.href = 'admin.html';
+  });
+</script>
+</body>
+</html>
