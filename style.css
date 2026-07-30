@@ -361,8 +361,8 @@ tbody tr:hover{background:#fafbfd;}
 
 .meter-form-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:8px;}
 .meter-field label{font-size:12.5px; font-weight:600; color:var(--text-700); display:block; margin-bottom:6px;}
-.meter-field input{width:100%; border:1px solid var(--border); border-radius:11px; padding:11px 14px; font-size:14px; outline:none;}
-.meter-field input:focus{border-color:var(--blue-500);}
+.meter-field input, .meter-field select{width:100%; border:1px solid var(--border); border-radius:11px; padding:11px 14px; font-size:14px; outline:none; background:#fff; font-family:inherit;}
+.meter-field input:focus, .meter-field select:focus{border-color:var(--blue-500);}
 .meter-field input[readonly]{background:var(--bg); color:var(--text-500);}
 .meter-summary-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin:18px 0;}
 .summary-box{border:1px solid var(--border); border-radius:12px; padding:14px 16px;}

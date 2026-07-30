@@ -5,6 +5,16 @@
 const TARIF_PER_M3 = 4000;
 const BIAYA_ADMIN = 2500;
 
+// Pengaturan yang bisa diubah lewat menu Pengaturan > Tarif Air.
+// wizardSelectCustomer() di app.js membaca nilai ini sebagai default
+// saat membuat tagihan baru (tarif, biaya admin, tanggal jatuh tempo).
+const DB_PENGATURAN = {
+  tarifPerM3: TARIF_PER_M3,
+  biayaAdmin: BIAYA_ADMIN,
+  tanggalJatuhTempo: 20,   // tanggal jatuh tempo default tiap bulan
+  denda: 2000,
+};
+
 const DB = {
 
   pelanggan: [
@@ -103,11 +113,11 @@ function formatTanggal(iso){
   const bulan = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
   return `${String(d.getDate()).padStart(2,'0')} ${bulan[d.getMonth()]} ${d.getFullYear()}`;
 }
-function hitungTagihan(meterLalu, meterSekarang){
+function hitungTagihan(meterLalu, meterSekarang, tarif=DB_PENGATURAN.tarifPerM3, biayaAdmin=DB_PENGATURAN.biayaAdmin){
   const pemakaian = Math.round((meterSekarang - meterLalu) * 100) / 100;
-  const tarifAir = pemakaian * TARIF_PER_M3;
-  const total = tarifAir + BIAYA_ADMIN;
-  return {pemakaian, tarifAir, biayaAdmin:BIAYA_ADMIN, total};
+  const tarifAir = pemakaian * tarif;
+  const total = tarifAir + biayaAdmin;
+  return {pemakaian, tarifAir, biayaAdmin, total};
 }
 function avatarUrl(seed, bg){
   return `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(seed)}&backgroundColor=${bg||'c8d6f5'}`;

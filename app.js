@@ -9,6 +9,8 @@ const modalTitle = document.getElementById('modalTitle');
 const modalBody = document.getElementById('modalBody');
 const toastEl = document.getElementById('toast');
 
+const BULAN_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
 const PAGE_TITLES = {
   dashboard:'Dashboard', pelanggan:'Data Pelanggan', inputmeter:'Input Meter', tagihan:'Tagihan',
   pembayaran:'Riwayat Pembayaran', laporan:'Laporan', pengumuman:'Pengumuman', pengaturan:'Pengaturan'
@@ -418,6 +420,15 @@ function wizardStepBody(){
       ${statusChip(p.status)}
     </div>
     <div class="meter-form-grid">
+      <div class="meter-field"><label>Bulan Periode Tagihan</label>
+        <select id="wm_bulan" onchange="wizardUpdatePeriode()">
+          ${BULAN_ID.map(b=>`<option ${b===wizardState.bulan?'selected':''}>${b}</option>`).join('')}
+        </select>
+      </div>
+      <div class="meter-field"><label>Tahun</label><input type="number" id="wm_tahun" value="${wizardState.tahun}" oninput="wizardUpdatePeriode()"></div>
+      <div class="meter-field"><label>Tanggal Jatuh Tempo</label><input type="date" id="wm_jatuhtempo" value="${wizardState.jatuhTempo}" oninput="wizardUpdatePeriode()"></div>
+    </div>
+    <div class="meter-form-grid">
       <div class="meter-field"><label>Meter Bulan Lalu (m³)</label><input type="number" id="wm_lalu" value="${wizardState.meterLalu}" readonly></div>
       <div class="meter-field"><label>Meter Sekarang (m³)</label><input type="number" id="wm_sekarang" value="${wizardState.meterSekarang}" oninput="wizardUpdatePemakaian()"></div>
       <div class="meter-field"><label>Pemakaian (m³)</label><input type="text" id="wm_pemakaian" value="${(wizardState.meterSekarang-wizardState.meterLalu).toFixed(2)}" readonly></div>
@@ -437,13 +448,15 @@ function wizardStepBody(){
       <div><b>${p.nomor}</b><div class="addr">${p.nama} · ${p.alamat}</div></div>
       ${statusChip(p.status)}
     </div>
+    <div class="detail-row"><span class="k">Periode Tagihan</span><span class="v">${wizardState.bulan} ${wizardState.tahun}</span></div>
+    <div class="detail-row"><span class="k">Tanggal Jatuh Tempo</span><span class="v">${formatTanggal(wizardState.jatuhTempo)}</span></div>
     <div class="meter-summary-grid">
       <div class="summary-box"><span>Meter Bulan Lalu</span><b>${wizardState.meterLalu} m³</b></div>
       <div class="summary-box"><span>Meter Sekarang</span><b>${wizardState.meterSekarang} m³</b></div>
       <div class="summary-box"><span>Pemakaian</span><b>${h.pemakaian} m³</b></div>
     </div>
-    <div class="detail-row"><span class="k">Tarif / m³</span><span class="v">${rupiah(TARIF_PER_M3)}</span></div>
-    <div class="detail-row"><span class="k">Biaya Admin</span><span class="v">${rupiah(BIAYA_ADMIN)}</span></div>
+    <div class="detail-row"><span class="k">Tarif / m³</span><span class="v">${rupiah(DB_PENGATURAN.tarifPerM3)}</span></div>
+    <div class="detail-row"><span class="k">Biaya Admin</span><span class="v">${rupiah(DB_PENGATURAN.biayaAdmin)}</span></div>
     <div class="total-tagihan-box">
       <div><span>Total Tagihan</span><b>${rupiah(h.total)}</b></div>
       ${iconSvg('cardPay',34)}
@@ -471,9 +484,13 @@ function wizardSelectCustomer(id){
   const p = DB.pelanggan.find(x=>x.id===id);
   const history = DB.tagihanHistory[p.nomor];
   const meterLalu = history && history.length ? history[history.length-1].meterSekarang : p.meterAwal;
+  const now = new Date();
   wizardState.pelanggan = p;
   wizardState.meterLalu = meterLalu;
   wizardState.meterSekarang = meterLalu;
+  wizardState.bulan = BULAN_ID[now.getMonth()];
+  wizardState.tahun = now.getFullYear();
+  wizardState.jatuhTempo = new Date(now.getFullYear(), now.getMonth(), DB_PENGATURAN.tanggalJatuhTempo).toISOString().slice(0,10);
   wizardState.step = 2;
   refreshWizard();
 }
@@ -481,9 +498,26 @@ function wizardUpdatePemakaian(){
   wizardState.meterSekarang = Number(document.getElementById('wm_sekarang').value)||0;
   document.getElementById('wm_pemakaian').value = (wizardState.meterSekarang-wizardState.meterLalu).toFixed(2);
 }
+function wizardUpdatePeriode(){
+  wizardState.bulan = document.getElementById('wm_bulan').value;
+  wizardState.tahun = Number(document.getElementById('wm_tahun').value) || new Date().getFullYear();
+  wizardState.jatuhTempo = document.getElementById('wm_jatuhtempo').value;
+}
 function wizardToConfirm(){
   if(wizardState.meterSekarang < wizardState.meterLalu){
     toast('Meter sekarang tidak boleh lebih kecil dari meter bulan lalu');
+    return;
+  }
+  if(!wizardState.tahun || wizardState.tahun < 2000 || wizardState.tahun > 2100){
+    toast('Tahun periode tidak valid');
+    return;
+  }
+  const p = wizardState.pelanggan;
+  const history = DB.tagihanHistory[p.nomor] || [];
+  const periodeLabel = `${wizardState.bulan} ${wizardState.tahun}`;
+  const sudahAda = history.some(h=> h.bulan === periodeLabel);
+  if(sudahAda){
+    toast(`Tagihan untuk periode ${periodeLabel} sudah pernah dibuat untuk pelanggan ini`);
     return;
   }
   wizardState.step = 3;
@@ -496,14 +530,15 @@ function wizardBack(){
 function wizardSubmit(){
   const p = wizardState.pelanggan;
   const h = hitungTagihan(wizardState.meterLalu, wizardState.meterSekarang);
+  const periodeLabel = `${wizardState.bulan} ${wizardState.tahun}`;
   DB.tagihan.unshift({
-    id:Date.now(), nomor:p.nomor, nama:p.nama, alamat:p.alamat, bulan:'Juli 2025',
+    id:Date.now(), nomor:p.nomor, nama:p.nama, alamat:p.alamat, bulan:periodeLabel,
     meterLalu:wizardState.meterLalu, meterSekarang:wizardState.meterSekarang, status:'Belum Lunas',
-    tglTagih:new Date().toISOString().slice(0,10), jatuhTempo:new Date().toISOString().slice(0,10)
+    tglTagih:new Date().toISOString().slice(0,10), jatuhTempo:wizardState.jatuhTempo
   });
   if(!DB.tagihanHistory[p.nomor]) DB.tagihanHistory[p.nomor]=[];
-  DB.tagihanHistory[p.nomor].push({bulan:'Juli 2025', meterLalu:wizardState.meterLalu, meterSekarang:wizardState.meterSekarang, status:'Belum Lunas', tglBayar:null});
-  toast(`Tagihan untuk ${p.nama} berhasil disimpan (${rupiah(h.total)})`);
+  DB.tagihanHistory[p.nomor].push({bulan:periodeLabel, meterLalu:wizardState.meterLalu, meterSekarang:wizardState.meterSekarang, status:'Belum Lunas', tglBayar:null});
+  toast(`Tagihan periode ${periodeLabel} untuk ${p.nama} berhasil disimpan (${rupiah(h.total)})`);
   navigate('inputmeter');
 }
 
@@ -874,12 +909,13 @@ function settingsPanelContent(){
   if(settingsTab==='tarif') return `
     <div class="panel-head"><h3>Tarif Air</h3></div>
     <div class="form-grid">
-      <div class="form-group"><label>Tarif per m³ (Rp)</label><input type="number" id="setTarif" value="${TARIF_PER_M3}"></div>
-      <div class="form-group"><label>Biaya Admin (Rp)</label><input type="number" id="setAdmin" value="${BIAYA_ADMIN}"></div>
-      <div class="form-group"><label>Tanggal Jatuh Tempo</label><input value="Tanggal 20 setiap bulan"></div>
-      <div class="form-group"><label>Denda Keterlambatan</label><input value="Rp2.000 / bulan"></div>
+      <div class="form-group"><label>Tarif per m³ (Rp)</label><input type="number" id="setTarif" value="${DB_PENGATURAN.tarifPerM3}"></div>
+      <div class="form-group"><label>Biaya Admin (Rp)</label><input type="number" id="setAdmin" value="${DB_PENGATURAN.biayaAdmin}"></div>
+      <div class="form-group"><label>Tanggal Jatuh Tempo (tiap bulan)</label><input type="number" id="setJatuhTempo" min="1" max="28" value="${DB_PENGATURAN.tanggalJatuhTempo}"></div>
+      <div class="form-group"><label>Denda Keterlambatan (Rp)</label><input type="number" id="setDenda" value="${DB_PENGATURAN.denda}"></div>
     </div>
-    <div class="modal-foot"><button class="btn btn-primary" onclick="toast('Tarif air berhasil diperbarui')">${iconSvg('check',15)} Simpan Perubahan</button></div>
+    <p style="font-size:12px;color:var(--text-500);">Perubahan di sini jadi nilai default saat membuat tagihan baru lewat Input Meter — periode (bulan/tahun) dan tanggal jatuh tempo tetap bisa diubah manual per tagihan.</p>
+    <div class="modal-foot"><button class="btn btn-primary" onclick="saveTarifSetting()">${iconSvg('check',15)} Simpan Perubahan</button></div>
   `;
   if(settingsTab==='notifikasi') return `
     <div class="panel-head"><h3>Preferensi Notifikasi</h3></div>
@@ -904,6 +940,13 @@ function settingsPanelContent(){
     ${toggleRow('Animasi Antarmuka','Aktifkan efek transisi halus saat berpindah halaman', true)}
   `;
   return '';
+}
+function saveTarifSetting(){
+  DB_PENGATURAN.tarifPerM3 = Number(document.getElementById('setTarif').value) || DB_PENGATURAN.tarifPerM3;
+  DB_PENGATURAN.biayaAdmin = Number(document.getElementById('setAdmin').value) || DB_PENGATURAN.biayaAdmin;
+  DB_PENGATURAN.tanggalJatuhTempo = Math.min(28, Math.max(1, Number(document.getElementById('setJatuhTempo').value) || DB_PENGATURAN.tanggalJatuhTempo));
+  DB_PENGATURAN.denda = Number(document.getElementById('setDenda').value) || DB_PENGATURAN.denda;
+  toast('Tarif air berhasil diperbarui. Nilai ini jadi default untuk tagihan baru.');
 }
 function toggleRow(title, desc, checked){
   return `<div class="toggle-row">
